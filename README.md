@@ -23,16 +23,29 @@ Requires Claude Code 2.1.287 or later. Tested with 2.1.287 and 2.1.288.
 - Opens by itself when a session starts, unless you turn that off (see [Settings](#settings)). In the terminal it only appears when the window is at least 144 columns wide (110 once you have opened it yourself); run `/catch-me-up` to open it at any width.
 - **Refresh** (`r`): fold in what is new now, even if no tool was used.
 - **Rebuild** (`b`): throw the summary away and summarize the session again from the start. Claude Code shows a mod at most the newest 4,096 messages. Does nothing while an update is running.
+- **Copy** (`c`): put the summary's Markdown on the clipboard. The pane's text can't be selected with the mouse, so this is how to paste it elsewhere.
 - A failed update shows its reason in place of the time of the last update.
 
 ## Settings
 
-Both are on by default. Change them under catch-me-up in `/config`.
+Change these under catch-me-up in `/config`.
+
+### When it opens and updates
+
+Both are on by default.
 
 - **Open the pane when a session starts** (`open_on_start`). Off: the pane stays closed until you run `/catch-me-up`.
 - **Update the summary after each turn** (`update_on_turn`). Off: nothing calls the model on its own. The summary is updated only when you run `/catch-me-up`, which also opens the pane, or press Refresh or Rebuild. Until then nothing from the session is sent and no git command runs.
 
 Turn both off to run the mod entirely on demand: it then costs nothing until you type `/catch-me-up`. With only the first off, the pane stays closed but the summary keeps updating after each turn, so it is current when you open it.
+
+### Language
+
+`language`: `auto` (default) follows Claude Code's `language` setting and falls back to English. Or name a language, e.g. `German` or `Korean`. The summary is written in it, section headings included; file names, commands and code identifiers stay as they are. German gets fixed headings, so they read the same on every update, and German labels in the pane (**Aktualisieren** `a`, **Neu aufbauen** `n`); any other language keeps the English labels. Set it in `/config`, or in `~/.claude/settings.json`:
+
+```json
+{ "pluginConfigs": { "catch-me-up": { "options": { "language": "German" } } } }
+```
 
 ## Install
 
