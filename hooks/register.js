@@ -142,12 +142,16 @@ async function update($, onlyIfWork) {
   }
 }
 
-export function register(on) {
+export function register(on, options) {
+  // The open_on_start setting; anything but an explicit false keeps the default
+  const openOnStart = options?.open_on_start !== false
+
   on('session.start', async ($, e, next) => {
     await load($)
     await $.command.register({ name: 'catch-me-up', description: 'Open the catch-me-up summary pane', immediate: true })
-    // Opened without being asked: the terminal places it only when wide enough
-    await $.ui.open({ id: PANE, title: 'Catch me up' })
+    // Opened without being asked: the terminal places it only when wide enough.
+    // With open_on_start off, only /catch-me-up opens it.
+    if (openOnStart) await $.ui.open({ id: PANE, title: 'Catch me up' })
     return next(e)
   })
 

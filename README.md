@@ -21,6 +21,7 @@ Requires Claude Code 2.1.287 or later. Tested with 2.1.287 and 2.1.288.
 ## The pane
 
 - Opens by itself when a session starts. In the terminal it only appears when the window is at least 144 columns wide (110 once you have opened it yourself); run `/catch-me-up` to open it at any width.
+- To keep it closed until you ask for it, turn off **Open the pane when a session starts** (`open_on_start`, on by default) under catch-me-up in `/config`. Then only `/catch-me-up` opens it. The summary still updates after each turn that used a tool, so it is current when you open it.
 - **Refresh** (`r`): fold in what is new now, even if no tool was used.
 - **Rebuild** (`b`): throw the summary away and summarize the session again from the start. Claude Code shows a mod at most the newest 4,096 messages. Does nothing while an update is running.
 - A failed update shows its reason in place of the time of the last update.
