@@ -10,7 +10,13 @@
     "open_on_start": {
       "type": "boolean",
       "title": "Open the pane when a session starts",
-      "description": "On: the pane opens by itself at the start of each session. Off: it opens only when you run /catch-me-up. The summary keeps updating either way.",
+      "description": "On: the pane opens by itself at the start of each session. Off: it opens only when you run /catch-me-up.",
+      "default": true
+    },
+    "update_on_turn": {
+      "type": "boolean",
+      "title": "Update the summary after each turn",
+      "description": "On: after each turn that used a tool, Haiku updates the summary. Off: nothing calls the model on its own; the summary is updated only when you run /catch-me-up or press Refresh or Rebuild.",
       "default": true
     }
   }
