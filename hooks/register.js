@@ -1,6 +1,8 @@
 // catch-me-up: a pane that keeps a live catch-up summary of the session.
 // After each turn that used a tool, Haiku folds the messages added since the
-// last update into the previous summary (a rolling update).
+// last update into the previous summary (a rolling update). With the
+// update_on_turn setting off, that happens only when asked: /catch-me-up,
+// Refresh and Rebuild.
 
 const PANE = 'catch-me-up'
 const MODEL = 'haiku'
@@ -33,28 +35,40 @@ const STRINGS = {
   en: {
     title: 'Catch me up',
     command: 'Open the catch-me-up summary pane',
+    commandManual: 'Open the catch-me-up summary pane and bring it up to date',
     refresh: 'Refresh',
     refreshKey: 'r',
     rebuild: 'Rebuild',
     rebuildKey: 'b',
+    copy: 'Copy',
+    copyKey: 'c',
+    copied: 'Summary copied',
+    copyFailed: 'Copy failed: ',
     updated: 'Updated',
     none: 'No summary yet',
     updating: 'Updating…',
     failed: 'Update failed: ',
     empty: 'The summary appears after the first turn that uses a tool, or press Refresh.',
+    emptyManual: 'No summary yet. Press Refresh to summarize the session so far.',
   },
   de: {
     title: 'Zusammenfassung',
     command: 'Öffnet das Panel mit der laufenden Zusammenfassung',
+    commandManual: 'Öffnet das Panel mit der laufenden Zusammenfassung und bringt sie auf den neuesten Stand',
     refresh: 'Aktualisieren',
     refreshKey: 'a',
     rebuild: 'Neu aufbauen',
     rebuildKey: 'n',
+    copy: 'Kopieren',
+    copyKey: 'k',
+    copied: 'Zusammenfassung kopiert',
+    copyFailed: 'Kopieren fehlgeschlagen: ',
     updated: 'Aktualisiert',
     none: 'Noch keine Zusammenfassung',
     updating: 'Wird aktualisiert …',
     failed: 'Aktualisierung fehlgeschlagen: ',
     empty: 'Die Zusammenfassung erscheint nach dem ersten Zug, der ein Werkzeug benutzt, oder mit Aktualisieren.',
+    emptyManual: 'Noch keine Zusammenfassung. Mit Aktualisieren wird die bisherige Sitzung zusammengefasst.',
   },
 }
 const tr = () => (isGerman(language) ? STRINGS.de : STRINGS.en)
@@ -216,12 +230,17 @@ async function update($, onlyIfWork) {
 }
 
 export function register(on, options) {
+  // The settings; anything but an explicit false keeps the default (on)
+  const openOnStart = options?.open_on_start !== false
+  const updateOnTurn = options?.update_on_turn !== false
+
   on('session.start', async ($, e, next) => {
     language = await detectLanguage($, options?.language)
     await load($)
-    await $.command.register({ name: 'catch-me-up', description: tr().command, immediate: true })
-    // Opened without being asked: the terminal places it only when wide enough
-    await $.ui.open({ id: PANE, title: tr().title })
+    await $.command.register({ name: 'catch-me-up', description: updateOnTurn ? tr().command : tr().commandManual, immediate: true })
+    // Opened without being asked: the terminal places it only when wide enough.
+    // With open_on_start off, only /catch-me-up opens it.
+    if (openOnStart) await $.ui.open({ id: PANE, title: tr().title })
     return next(e)
   })
 
@@ -233,15 +252,21 @@ export function register(on, options) {
 
   on('command.run', { command: 'catch-me-up' }, async ($) => {
     await $.ui.open({ id: PANE, title: tr().title })
+    // With update_on_turn off nothing else brings the summary up to date, so
+    // opening the pane does. Not awaited, so the pane opens at once.
+    if (!updateOnTurn) update($, false)
     return {}
   })
 
-  on('turn.complete', async ($, e, next) => {
-    // No app shows the pane in a claude -p run. Not awaited, so the turn ends
-    // without waiting for the summary.
-    if (!e.agentId && (await $.session.surfaces()).length) update($, true)
-    return next(e)
-  })
+  // With update_on_turn off, no turn calls the model
+  if (updateOnTurn) {
+    on('turn.complete', async ($, e, next) => {
+      // No app shows the pane in a claude -p run. Not awaited, so the turn ends
+      // without waiting for the summary.
+      if (!e.agentId && (await $.session.surfaces()).length) update($, true)
+      return next(e)
+    })
+  }
 
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     if (e.requestId !== PANE) return next(e)
@@ -272,13 +297,13 @@ export function register(on, options) {
             }),
             Button({
               key: 'copy',
-              label: 'Copy',
-              hotkey: 'c',
+              label: s.copy,
+              hotkey: s.copyKey,
               plain: true,
               onPress: async (press) => {
                 if (!summary) return
                 const r = await $.ui.copy({ text: summary, surface: press.surface })
-                $.ui.toast(r.isCopied ? 'Summary copied' : 'Copy failed: ' + r.reason)
+                $.ui.toast(r.isCopied ? s.copied : s.copyFailed + r.reason)
               },
             }),
             Text({ dimColor: true, children: [status || when] }),
@@ -287,7 +312,7 @@ export function register(on, options) {
         Text({ children: [' '] }),
         summary
           ? Markdown({ key: 'summary', text: summary })
-          : Text({ dimColor: true, children: [s.empty] }),
+          : Text({ dimColor: true, children: [updateOnTurn ? s.empty : s.emptyManual] }),
       ],
     })
   })

@@ -1,6 +1,6 @@
 {
   "name": "catch-me-up",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A side pane with a live catch-up summary of your Claude Code session: why it started, what was done, where things stand, and what needs you",
   "author": {
     "name": "Oliver Wang"
@@ -12,6 +12,18 @@
       "title": "Language",
       "default": "auto",
       "description": "Language of the summary, headings included, and of the pane. auto follows Claude Code's language setting, else English. Or name one, e.g. German or Korean. The pane's own labels exist in English and German."
+    },
+    "open_on_start": {
+      "type": "boolean",
+      "title": "Open the pane when a session starts",
+      "description": "On: the pane opens by itself at the start of each session. Off: it opens only when you run /catch-me-up.",
+      "default": true
+    },
+    "update_on_turn": {
+      "type": "boolean",
+      "title": "Update the summary after each turn",
+      "description": "On: after each turn that used a tool, Haiku updates the summary. Off: nothing calls the model on its own; the summary is updated only when you run /catch-me-up or press Refresh or Rebuild.",
+      "default": true
     }
   }
 }
