@@ -40,6 +40,10 @@ const STRINGS = {
     refreshKey: 'r',
     rebuild: 'Rebuild',
     rebuildKey: 'b',
+    copy: 'Copy',
+    copyKey: 'c',
+    copied: 'Summary copied',
+    copyFailed: 'Copy failed: ',
     updated: 'Updated',
     none: 'No summary yet',
     updating: 'Updating…',
@@ -55,6 +59,10 @@ const STRINGS = {
     refreshKey: 'a',
     rebuild: 'Neu aufbauen',
     rebuildKey: 'n',
+    copy: 'Kopieren',
+    copyKey: 'k',
+    copied: 'Zusammenfassung kopiert',
+    copyFailed: 'Kopieren fehlgeschlagen: ',
     updated: 'Aktualisiert',
     none: 'Noch keine Zusammenfassung',
     updating: 'Wird aktualisiert …',
@@ -289,13 +297,13 @@ export function register(on, options) {
             }),
             Button({
               key: 'copy',
-              label: 'Copy',
-              hotkey: 'c',
+              label: s.copy,
+              hotkey: s.copyKey,
               plain: true,
               onPress: async (press) => {
                 if (!summary) return
                 const r = await $.ui.copy({ text: summary, surface: press.surface })
-                $.ui.toast(r.isCopied ? 'Summary copied' : 'Copy failed: ' + r.reason)
+                $.ui.toast(r.isCopied ? s.copied : s.copyFailed + r.reason)
               },
             }),
             Text({ dimColor: true, children: [status || when] }),
