@@ -37,7 +37,8 @@ const KNOWN = [
 ]
 const known = (v) => KNOWN.find((l) => l.pattern.test(v.trim()))
 
-// The pane's own words. A language without a table here gets the English ones.
+// The pane's own words. A language without a table here gets the English ones,
+// and so does any string missing from a language's table.
 // Hotkeys must be ASCII, so a language whose words don't start with one keeps
 // the English keys.
 const STRINGS = {
@@ -82,6 +83,7 @@ const STRINGS = {
   ru: {
     title: 'Сводка',
     command: 'Открыть панель со сводкой сессии',
+    commandManual: 'Открыть панель со сводкой сессии и обновить сводку',
     refresh: 'Обновить',
     refreshKey: 'r',
     rebuild: 'Пересобрать',
@@ -95,9 +97,10 @@ const STRINGS = {
     updating: 'Обновляется…',
     failed: 'Не удалось обновить: ',
     empty: 'Сводка появится после первого хода, в котором использован инструмент, или нажмите «Обновить».',
+    emptyManual: 'Сводки пока нет. Нажмите «Обновить», чтобы подвести итог сессии на этот момент.',
   },
 }
-const tr = () => STRINGS[known(language)?.key] ?? STRINGS.en
+const tr = () => ({ ...STRINGS.en, ...STRINGS[known(language)?.key] })
 
 // The five headings of INSTRUCTIONS.md, fixed per language so they read the same on every update
 const HEADINGS = {
