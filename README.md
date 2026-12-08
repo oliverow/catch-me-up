@@ -45,7 +45,7 @@ Turn both off to run the mod entirely on demand: it then costs nothing until you
 
 ### Language
 
-`language`: `auto` (default) follows Claude Code's `language` setting and falls back to English. Or name a language, e.g. `German` or `Korean`. The summary is written in it, section headings included; file names, commands and code identifiers stay as they are. German gets fixed headings, so they read the same on every update, and German labels in the pane (**Aktualisieren** `a`, **Neu aufbauen** `n`, **Kopieren** `k`); any other language keeps the English labels.
+`language`: `auto` (default) follows Claude Code's `language` setting and falls back to English. Or name a language, e.g. `German` or `Korean`. The summary is written in it, section headings included; file names, commands and code identifiers stay as they are. German and Russian get fixed headings, so they read the same on every update, and their own labels in the pane: German **Aktualisieren** `a`, **Neu aufbauen** `n`, **Kopieren** `k`; Russian **Обновить**, **Пересобрать**, **Копировать** on the English keys `r`, `b`, `c`, since a hotkey must be a Latin letter. Any other language keeps the English labels.
 
 ## Install
 

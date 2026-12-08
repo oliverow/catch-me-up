@@ -1,6 +1,6 @@
 {
   "name": "catch-me-up",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A side pane with a live catch-up summary of your Claude Code session: why it started, what was done, where things stand, and what needs you",
   "author": {
     "name": "Oliver Wang"
@@ -11,7 +11,7 @@
       "type": "string",
       "title": "Language",
       "default": "auto",
-      "description": "Language of the summary, headings included, and of the pane. auto follows Claude Code's language setting, else English. Or name one, e.g. German or Korean. The pane's own labels exist in English and German."
+      "description": "Language of the summary, headings included, and of the pane. auto follows Claude Code's language setting, else English. Or name one, e.g. German or Korean. The pane's own labels exist in English, German and Russian."
     },
     "open_on_start": {
       "type": "boolean",

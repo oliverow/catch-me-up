@@ -27,10 +27,20 @@ let queued = null
 // The language of the summary and the pane: the `language` option, else Claude
 // Code's `language` setting, else English.
 let language = 'English'
-const isEnglish = (v) => /^(en([_-]|$)|english)/i.test(v.trim())
-const isGerman = (v) => /^(de([_-]|$)|german|deutsch)/i.test(v.trim())
 
-// The pane's own words. A language without a table here gets the English ones.
+// The languages the mod has its own words for, and the values of `language`
+// that name each: a code such as `de` or `de-AT`, or the language's name.
+const KNOWN = [
+  { key: 'en', name: 'English', pattern: /^(en([_-]|$)|english)/i },
+  { key: 'de', name: 'German', pattern: /^(de([_-]|$)|german|deutsch)/i },
+  { key: 'ru', name: 'Russian', pattern: /^(ru([_-]|$)|russian|русский)/i },
+]
+const known = (v) => KNOWN.find((l) => l.pattern.test(v.trim()))
+
+// The pane's own words. A language without a table here gets the English ones,
+// and so does any string missing from a language's table.
+// Hotkeys must be ASCII, so a language whose words don't start with one keeps
+// the English keys.
 const STRINGS = {
   en: {
     title: 'Catch me up',
@@ -70,12 +80,32 @@ const STRINGS = {
     empty: 'Die Zusammenfassung erscheint nach dem ersten Zug, der ein Werkzeug benutzt, oder mit Aktualisieren.',
     emptyManual: 'Noch keine Zusammenfassung. Mit Aktualisieren wird die bisherige Sitzung zusammengefasst.',
   },
+  ru: {
+    title: 'Сводка',
+    command: 'Открыть панель со сводкой сессии',
+    commandManual: 'Открыть панель со сводкой сессии и обновить сводку',
+    refresh: 'Обновить',
+    refreshKey: 'r',
+    rebuild: 'Пересобрать',
+    rebuildKey: 'b',
+    copy: 'Копировать',
+    copyKey: 'c',
+    copied: 'Сводка скопирована',
+    copyFailed: 'Не удалось скопировать: ',
+    updated: 'Обновлено',
+    none: 'Сводки пока нет',
+    updating: 'Обновляется…',
+    failed: 'Не удалось обновить: ',
+    empty: 'Сводка появится после первого хода, в котором использован инструмент, или нажмите «Обновить».',
+    emptyManual: 'Сводки пока нет. Нажмите «Обновить», чтобы подвести итог сессии на этот момент.',
+  },
 }
-const tr = () => (isGerman(language) ? STRINGS.de : STRINGS.en)
+const tr = () => ({ ...STRINGS.en, ...STRINGS[known(language)?.key] })
 
 // The five headings of INSTRUCTIONS.md, fixed per language so they read the same on every update
 const HEADINGS = {
   de: ['Worum es geht', 'Was ich gemacht habe', 'Was dabei herauskam', 'Aktueller Stand', 'Als Nächstes / wartet auf dich'],
+  ru: ['Зачем эта сессия', 'Что сделано', 'Что из этого вышло', 'Текущее состояние', 'Что дальше / что нужно от вас'],
 }
 
 async function detectLanguage($, option) {
@@ -92,11 +122,12 @@ async function detectLanguage($, option) {
 
 // What the system prompt adds for a summary in another language than English
 function languageRule() {
-  if (isEnglish(language)) return ''
-  if (isGerman(language)) {
+  const lang = known(language)
+  if (lang?.key === 'en') return ''
+  if (HEADINGS[lang?.key]) {
     return (
-      'Write the whole summary in German. Use these headings instead of the English ones in the instructions, in this order: ' +
-      HEADINGS.de.map((h) => '"## ' + h + '"').join(', ') +
+      'Write the whole summary in ' + lang.name + '. Use these headings instead of the English ones in the instructions, in this order: ' +
+      HEADINGS[lang.key].map((h) => '"## ' + h + '"').join(', ') +
       '. Keep file names, paths, commands, code identifiers and proper names as they are.'
     )
   }
