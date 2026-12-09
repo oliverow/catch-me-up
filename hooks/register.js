@@ -148,11 +148,13 @@ async function load($) {
   $.ui.invalidate('ui.render')
 }
 
-async function save($) {
-  await $.store.set('session:' + sessionId, { summary, covered, marker, updatedAt })
+// Store one session's summary. The caller passes the session and the values,
+// so a session switch while this awaits can't change what is written where.
+async function save($, id, saved) {
+  await $.store.set('session:' + id, saved)
   // Most recent first; drop the summaries of the oldest sessions
-  const order = [sessionId, ...((await $.store.get('order')) ?? []).filter((id) => id !== sessionId)]
-  for (const id of order.slice(KEEP_SESSIONS)) await $.store.delete('session:' + id)
+  const order = [id, ...((await $.store.get('order')) ?? []).filter((other) => other !== id)]
+  for (const old of order.slice(KEEP_SESSIONS)) await $.store.delete('session:' + old)
   await $.store.set('order', order.slice(0, KEEP_SESSIONS))
 }
 
@@ -204,9 +206,14 @@ async function update($, onlyIfWork) {
     return
   }
   running = true
+  // /clear, /resume and /branch run load(), which puts another session's
+  // summary in place. Once that happened, this update leaves the summary,
+  // the status and the store alone.
   const id = sessionId
+  const switched = () => sessionId !== id
   try {
     const messages = await $.session.messages()
+    if (switched()) return
     // The summary normally ends at message `covered`. Past the newest 4096
     // messages the list slides, and compaction replaces it, so otherwise look
     // for the last message summarized, and start over when it is gone.
@@ -224,6 +231,7 @@ async function update($, onlyIfWork) {
     const git = await gitState($)
 
     while (i < messages.length) {
+      if (switched()) return
       let chunk = ''
       let end = i
       while (end < messages.length && (end === i || chunk.length < CHUNK_CHARS)) chunk += formatMessage(messages[end++]) + '\n\n'
@@ -237,18 +245,19 @@ async function update($, onlyIfWork) {
         maxTokens: 3000,
       })
       if (!r.isAnswered) throw new Error(r.reason + (r.error ? ` (${r.error})` : ''))
-      // /clear, /resume or /branch switched sessions while the model ran
-      if (sessionId !== id) return
+      const now = await $.clock.now()
+      // Nothing awaits between this check and save()'s first write
+      if (switched()) return
       summary = r.text.trim().slice(0, 10_000)
       covered = i = end
       marker = fingerprint(messages[end - 1])
-      updatedAt = await $.clock.now()
-      await save($)
+      updatedAt = now
+      await save($, id, { summary, covered, marker, updatedAt })
       $.ui.invalidate('ui.render')
     }
     status = ''
   } catch (err) {
-    status = tr().failed + err.message
+    if (!switched()) status = tr().failed + err.message
   } finally {
     running = false
     $.ui.invalidate('ui.render')
